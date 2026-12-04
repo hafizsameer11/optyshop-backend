@@ -9,6 +9,17 @@ function normMmField(value) {
   return s || null;
 }
 
+/** Normalize a measurement list while preserving every distinct value in its entered order. */
+function normMmArray(value) {
+  if (value == null) return null;
+  const values = (Array.isArray(value) ? value : [value])
+    .flatMap((item) => String(item ?? '').split(/[\s,]+/));
+  const normalized = values
+    .map((item) => normMmField(item))
+    .filter(Boolean);
+  return [...new Set(normalized)];
+}
+
 const CALIBER_DIMENSIONS = new Set(['calibro', 'ponte', 'asta', 'frame_width']);
 
 function resolveDimension(raw) {
@@ -74,21 +85,10 @@ exports.addProductCaliber = asyncHandler(async (req, res) => {
     frame_widths,
   } = req.body;
 
-  // Helper: normalize a field to an array of strings (or null)
-  const normArray = (val) => {
-    if (val == null || val === '') return null;
-    if (Array.isArray(val)) {
-      const arr = val.filter((v) => v != null && String(v).trim() !== '');
-      return arr.length > 0 ? arr : null;
-    }
-    const s = String(val).trim();
-    return s !== '' ? [s] : null;
-  };
-
   // Accept both plural (array) and singular (single value) field names
-  const bridgeWidthArray = normArray(bridge_widths) || normArray(bridge_width);
-  const templeLengthArray = normArray(temple_lengths) || normArray(temple_length);
-  const frameWidthArray = normArray(frame_widths) || normArray(frame_width);
+  const bridgeWidthArray = normMmArray(bridge_widths) || normMmArray(bridge_width);
+  const templeLengthArray = normMmArray(temple_lengths) || normMmArray(temple_length);
+  const frameWidthArray = normMmArray(frame_widths) || normMmArray(frame_width);
 
   try {
     const product = await prisma.product.findUnique({
@@ -187,21 +187,16 @@ exports.updateProductCaliber = asyncHandler(async (req, res) => {
     frame_widths,
   } = req.body;
 
-  // Helper: normalize a field to an array of strings (or null)
-  const normArray = (val) => {
-    if (val == null || val === '') return null;
-    if (Array.isArray(val)) {
-      const arr = val.filter((v) => v != null && String(v).trim() !== '');
-      return arr.length > 0 ? arr : null;
-    }
-    const s = String(val).trim();
-    return s !== '' ? [s] : null;
-  };
-
   // Accept both plural (array) and singular (single value) field names
-  const bridgeWidthArray = normArray(bridge_widths) || normArray(bridge_width);
-  const templeLengthArray = normArray(temple_lengths) || normArray(temple_length);
-  const frameWidthArray = normArray(frame_widths) || normArray(frame_width);
+  const hasBridgeWidths = Object.prototype.hasOwnProperty.call(req.body, 'bridge_widths') ||
+    Object.prototype.hasOwnProperty.call(req.body, 'bridge_width');
+  const hasTempleLengths = Object.prototype.hasOwnProperty.call(req.body, 'temple_lengths') ||
+    Object.prototype.hasOwnProperty.call(req.body, 'temple_length');
+  const hasFrameWidths = Object.prototype.hasOwnProperty.call(req.body, 'frame_widths') ||
+    Object.prototype.hasOwnProperty.call(req.body, 'frame_width');
+  const bridgeWidthArray = normMmArray(bridge_widths) || normMmArray(bridge_width);
+  const templeLengthArray = normMmArray(temple_lengths) || normMmArray(temple_length);
+  const frameWidthArray = normMmArray(frame_widths) || normMmArray(frame_width);
 
   try {
     const product = await prisma.product.findUnique({
@@ -237,17 +232,17 @@ exports.updateProductCaliber = asyncHandler(async (req, res) => {
     }
     // For calibro entries, allow updating MULTIPLE linked bridge_width and temple_length (arrays)
     if (dim === 'calibro') {
-      if (bridgeWidthArray) {
-        row.bridge_widths = bridgeWidthArray;
-        row.bridge_width = bridgeWidthArray[0]; // backward compat
+      if (hasBridgeWidths) {
+        row.bridge_widths = bridgeWidthArray || [];
+        row.bridge_width = bridgeWidthArray?.[0] || null; // backward compat
       }
-      if (templeLengthArray) {
-        row.temple_lengths = templeLengthArray;
-        row.temple_length = templeLengthArray[0]; // backward compat
+      if (hasTempleLengths) {
+        row.temple_lengths = templeLengthArray || [];
+        row.temple_length = templeLengthArray?.[0] || null; // backward compat
       }
-      if (frameWidthArray) {
-        row.frame_widths = frameWidthArray;
-        row.frame_width = frameWidthArray[0]; // backward compat
+      if (hasFrameWidths) {
+        row.frame_widths = frameWidthArray || [];
+        row.frame_width = frameWidthArray?.[0] || null; // backward compat
       }
     }
     if (price !== undefined) {
