@@ -65,10 +65,13 @@ exports.addProductCaliber = asyncHandler(async (req, res) => {
     price,
     stock_quantity,
     image_url,
-    // Linked ponte and asta for calibro entries — accept single value or array
+    // Linked ponte and asta for calibro entries — accept single value or array (both singular and plural field names)
     bridge_width,
+    bridge_widths,
     temple_length,
+    temple_lengths,
     frame_width,
+    frame_widths,
   } = req.body;
 
   // Helper: normalize a field to an array of strings (or null)
@@ -81,6 +84,11 @@ exports.addProductCaliber = asyncHandler(async (req, res) => {
     const s = String(val).trim();
     return s !== '' ? [s] : null;
   };
+
+  // Accept both plural (array) and singular (single value) field names
+  const bridgeWidthArray = normArray(bridge_widths) || normArray(bridge_width);
+  const templeLengthArray = normArray(temple_lengths) || normArray(temple_length);
+  const frameWidthArray = normArray(frame_widths) || normArray(frame_width);
 
   try {
     const product = await prisma.product.findUnique({
@@ -124,13 +132,13 @@ exports.addProductCaliber = asyncHandler(async (req, res) => {
       temple_length: dim === 'asta' ? sizeVal : null,
       frame_width: dim === 'frame_width' ? sizeVal : null,
       // For calibro entries, allow MULTIPLE linked ponte and asta values (arrays)
-      ...(dim === 'calibro' && normArray(bridge_width) ? { bridge_widths: normArray(bridge_width) } : {}),
-      ...(dim === 'calibro' && normArray(temple_length) ? { temple_lengths: normArray(temple_length) } : {}),
-      ...(dim === 'calibro' && normArray(frame_width) ? { frame_widths: normArray(frame_width) } : {}),
+      ...(dim === 'calibro' && bridgeWidthArray ? { bridge_widths: bridgeWidthArray } : {}),
+      ...(dim === 'calibro' && templeLengthArray ? { temple_lengths: templeLengthArray } : {}),
+      ...(dim === 'calibro' && frameWidthArray ? { frame_widths: frameWidthArray } : {}),
       // Keep single-value fields for backward compatibility (first value)
-      ...(dim === 'calibro' && normArray(bridge_width) ? { bridge_width: normArray(bridge_width)[0] } : {}),
-      ...(dim === 'calibro' && normArray(temple_length) ? { temple_length: normArray(temple_length)[0] } : {}),
-      ...(dim === 'calibro' && normArray(frame_width) ? { frame_width: normArray(frame_width)[0] } : {}),
+      ...(dim === 'calibro' && bridgeWidthArray ? { bridge_width: bridgeWidthArray[0] } : {}),
+      ...(dim === 'calibro' && templeLengthArray ? { temple_length: templeLengthArray[0] } : {}),
+      ...(dim === 'calibro' && frameWidthArray ? { frame_width: frameWidthArray[0] } : {}),
       price:
         dim === 'calibro' && price != null && price !== '' && !Number.isNaN(Number(price))
           ? Number(price)
@@ -160,7 +168,6 @@ exports.addProductCaliber = asyncHandler(async (req, res) => {
     return error(res, 'Error adding caliber', 500);
   }
 });
-
 exports.updateProductCaliber = asyncHandler(async (req, res) => {
   const { productId, mm } = req.params;
   const {
@@ -171,10 +178,13 @@ exports.updateProductCaliber = asyncHandler(async (req, res) => {
     price,
     stock_quantity,
     mm: bodyMm,
-    // Linked ponte and asta for calibro entries — accept single value or array
+    // Linked ponte and asta for calibro entries — accept single value or array (both singular and plural field names)
     bridge_width,
+    bridge_widths,
     temple_length,
+    temple_lengths,
     frame_width,
+    frame_widths,
   } = req.body;
 
   // Helper: normalize a field to an array of strings (or null)
@@ -187,6 +197,11 @@ exports.updateProductCaliber = asyncHandler(async (req, res) => {
     const s = String(val).trim();
     return s !== '' ? [s] : null;
   };
+
+  // Accept both plural (array) and singular (single value) field names
+  const bridgeWidthArray = normArray(bridge_widths) || normArray(bridge_width);
+  const templeLengthArray = normArray(temple_lengths) || normArray(temple_length);
+  const frameWidthArray = normArray(frame_widths) || normArray(frame_width);
 
   try {
     const product = await prisma.product.findUnique({
@@ -222,20 +237,17 @@ exports.updateProductCaliber = asyncHandler(async (req, res) => {
     }
     // For calibro entries, allow updating MULTIPLE linked bridge_width and temple_length (arrays)
     if (dim === 'calibro') {
-      const bw = normArray(bridge_width);
-      if (bw) {
-        row.bridge_widths = bw;
-        row.bridge_width = bw[0]; // backward compat
+      if (bridgeWidthArray) {
+        row.bridge_widths = bridgeWidthArray;
+        row.bridge_width = bridgeWidthArray[0]; // backward compat
       }
-      const tl = normArray(temple_length);
-      if (tl) {
-        row.temple_lengths = tl;
-        row.temple_length = tl[0]; // backward compat
+      if (templeLengthArray) {
+        row.temple_lengths = templeLengthArray;
+        row.temple_length = templeLengthArray[0]; // backward compat
       }
-      const fw = normArray(frame_width);
-      if (fw) {
-        row.frame_widths = fw;
-        row.frame_width = fw[0]; // backward compat
+      if (frameWidthArray) {
+        row.frame_widths = frameWidthArray;
+        row.frame_width = frameWidthArray[0]; // backward compat
       }
     }
     if (price !== undefined) {
