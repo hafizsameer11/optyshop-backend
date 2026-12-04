@@ -65,6 +65,10 @@ exports.addProductCaliber = asyncHandler(async (req, res) => {
     price,
     stock_quantity,
     image_url,
+    // Linked ponte and asta for calibro entries
+    bridge_width,
+    temple_length,
+    frame_width,
   } = req.body;
 
   try {
@@ -84,8 +88,16 @@ exports.addProductCaliber = asyncHandler(async (req, res) => {
 
     const currentCalibers = parseCalibersJson(product.mm_calibers);
 
+    // For calibro entries, check uniqueness on the mm value
+    // For other dimensions, check uniqueness on dimension + mm value
     const already = currentCalibers.some(
-      (c) => entryDimension(c) === dim && String(c.mm) === String(sizeVal)
+      (c) => {
+        const cDim = entryDimension(c);
+        if (dim === 'calibro' && cDim === 'calibro') {
+          return String(c.mm) === String(sizeVal);
+        }
+        return cDim === dim && String(c.mm) === String(sizeVal);
+      }
     );
     if (already) {
       return error(res, `This ${dim} value already exists`, 400);
@@ -100,6 +112,10 @@ exports.addProductCaliber = asyncHandler(async (req, res) => {
       bridge_width: dim === 'ponte' ? sizeVal : null,
       temple_length: dim === 'asta' ? sizeVal : null,
       frame_width: dim === 'frame_width' ? sizeVal : null,
+      // For calibro entries, allow linked ponte and asta values
+      ...(dim === 'calibro' && bridge_width != null && String(bridge_width).trim() !== '' ? { bridge_width: normMmField(bridge_width) } : {}),
+      ...(dim === 'calibro' && temple_length != null && String(temple_length).trim() !== '' ? { temple_length: normMmField(temple_length) } : {}),
+      ...(dim === 'calibro' && frame_width != null && String(frame_width).trim() !== '' ? { frame_width: normMmField(frame_width) } : {}),
       price:
         dim === 'calibro' && price != null && price !== '' && !Number.isNaN(Number(price))
           ? Number(price)
@@ -140,6 +156,10 @@ exports.updateProductCaliber = asyncHandler(async (req, res) => {
     price,
     stock_quantity,
     mm: bodyMm,
+    // Linked ponte and asta for calibro entries
+    bridge_width,
+    temple_length,
+    frame_width,
   } = req.body;
 
   try {
@@ -173,6 +193,18 @@ exports.updateProductCaliber = asyncHandler(async (req, res) => {
       row.bridge_width = dim === 'ponte' ? nextVal : null;
       row.temple_length = dim === 'asta' ? nextVal : null;
       row.frame_width = dim === 'frame_width' ? nextVal : null;
+    }
+    // For calibro entries, allow updating linked bridge_width and temple_length
+    if (dim === 'calibro') {
+      if (bridge_width != null && String(bridge_width).trim() !== '') {
+        row.bridge_width = normMmField(bridge_width);
+      }
+      if (temple_length != null && String(temple_length).trim() !== '') {
+        row.temple_length = normMmField(temple_length);
+      }
+      if (frame_width != null && String(frame_width).trim() !== '') {
+        row.frame_width = normMmField(frame_width);
+      }
     }
     if (price !== undefined) {
       row.price = price != null && price !== '' && !Number.isNaN(Number(price)) ? Number(price) : null;

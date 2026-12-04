@@ -2575,6 +2575,104 @@ exports.createProduct = asyncHandler(async (req, res) => {
       return error(res, `A product with SKU "${productData.sku}" already exists. SKU must be unique.`, 400);
     }
 
+    // ========================================================================
+    // BARCODE & PURCHASE CODE UNIQUENESS VALIDATION (Create)
+    // ========================================================================
+    // Validate that barcode and purchase_code are globally unique across all
+    // product color variants. Each variant must have its own unique barcode
+    // and purchase code.
+    const colorImagesToValidate = productData.color_images
+      ? (Array.isArray(productData.color_images) ? productData.color_images : JSON.parse(productData.color_images || '[]'))
+      : [];
+
+    const allBarcodes = new Map(); // barcode -> { productId, hexCode }
+    const allPurchaseCodes = new Map(); // purchase_code -> { productId, hexCode }
+
+    // Collect all existing barcodes and purchase codes from ALL products (excluding none since this is create)
+    const allProductsWithColorImages = await prisma.product.findMany({
+      where: {
+        color_images: { not: null }
+      },
+      select: {
+        id: true,
+        color_images: true
+      }
+    });
+
+    allProductsWithColorImages.forEach((p) => {
+      try {
+        const cis = typeof p.color_images === 'string' ? JSON.parse(p.color_images) : (Array.isArray(p.color_images) ? p.color_images : []);
+        cis.forEach((ci) => {
+          const bc = ci.barcode || ci.bar_code;
+          const pc = ci.purchase_code || ci.purchaseCode;
+          const hex = ci.hexCode || ci.hex_code || ci.color || 'unknown';
+          if (bc) {
+            const key = String(bc).trim();
+            if (!allBarcodes.has(key)) allBarcodes.set(key, []);
+            allBarcodes.get(key).push({ productId: p.id, hexCode: hex });
+          }
+          if (pc) {
+            const key = String(pc).trim();
+            if (!allPurchaseCodes.has(key)) allPurchaseCodes.set(key, []);
+            allPurchaseCodes.get(key).push({ productId: p.id, hexCode: hex });
+          }
+        });
+      } catch (e) {
+        // Skip malformed color_images
+      }
+    });
+
+    // Validate new barcodes
+    const duplicateBarcodes = [];
+    const duplicatePurchaseCodes = [];
+    const newBarcodes = new Set();
+    const newPurchaseCodes = new Set();
+
+    colorImagesToValidate.forEach((ci) => {
+      const bc = ci.barcode || ci.bar_code;
+      const pc = ci.purchase_code || ci.purchaseCode;
+      const hex = ci.hexCode || ci.hex_code || ci.color || 'unknown';
+
+      if (bc) {
+        const key = String(bc).trim().toUpperCase();
+        // Check against existing products
+        const existing = allBarcodes.get(key);
+        if (existing && existing.length > 0) {
+          duplicateBarcodes.push({ barcode: key, hexCode: hex, conflictingProductId: existing[0].productId });
+        }
+        // Check against other variants in the same product being created
+        if (newBarcodes.has(key)) {
+          duplicateBarcodes.push({ barcode: key, hexCode: hex, conflictingProductId: 'same_product' });
+        }
+        newBarcodes.add(key);
+      }
+      if (pc) {
+        const key = String(pc).trim().toUpperCase();
+        const existing = allPurchaseCodes.get(key);
+        if (existing && existing.length > 0) {
+          duplicatePurchaseCodes.push({ purchase_code: key, hexCode: hex, conflictingProductId: existing[0].productId });
+        }
+        if (newPurchaseCodes.has(key)) {
+          duplicatePurchaseCodes.push({ purchase_code: key, hexCode: hex, conflictingProductId: 'same_product' });
+        }
+        newPurchaseCodes.add(key);
+      }
+    });
+
+    if (duplicateBarcodes.length > 0) {
+      const details = duplicateBarcodes.map(d =>
+        `Barcode "${d.barcode}" on color "${d.hexCode}" is already used by product ID ${d.conflictingProductId}`
+      ).join('; ');
+      return error(res, `Duplicate barcode(s): ${details}`, 400);
+    }
+
+    if (duplicatePurchaseCodes.length > 0) {
+      const details = duplicatePurchaseCodes.map(d =>
+        `Purchase code "${d.purchase_code}" on color "${d.hexCode}" is already used by product ID ${d.conflictingProductId}`
+      ).join('; ');
+      return error(res, `Duplicate purchase code(s): ${details}`, 400);
+    }
+
     // Validate sub_category_id if provided
     if (productData.sub_category_id !== undefined && productData.sub_category_id !== null && productData.sub_category_id !== '') {
       productData.sub_category_id = parseInt(productData.sub_category_id, 10);
@@ -3124,7 +3222,136 @@ exports.updateProduct = asyncHandler(async (req, res) => {
     delete productData.pack_type;
   }
 
-  // Handle images with color codes (same approach as create)
+  // ========================================================================
+  // BARCODE & PURCHASE CODE UNIQUENESS VALIDATION (Update)
+  // ========================================================================
+  // Validate that barcode and purchase_code are globally unique across all
+  // product color variants, excluding the current product being updated.
+  const colorImagesToValidate = productData.color_images
+    ? (Array.isArray(productData.color_images) ? productData.color_images : JSON.parse(productData.color_images || '[]'))
+    : [];
+
+  // Only validate if color_images are being provided in the update
+  if (colorImagesToValidate.length > 0) {
+    const allBarcodes = new Map(); // barcode -> { productId, hexCode }
+    const allPurchaseCodes = new Map(); // purchase_code -> { productId, hexCode }
+
+    // Collect all existing barcodes and purchase codes from ALL OTHER products
+    const allOtherProducts = await prisma.product.findMany({
+      where: {
+        id: { not: productId },
+        color_images: { not: null }
+      },
+      select: {
+        id: true,
+        color_images: true
+      }
+    });
+
+    allOtherProducts.forEach((p) => {
+      try {
+        const cis = typeof p.color_images === 'string' ? JSON.parse(p.color_images) : (Array.isArray(p.color_images) ? p.color_images : []);
+        cis.forEach((ci) => {
+          const bc = ci.barcode || ci.bar_code;
+          const pc = ci.purchase_code || ci.purchaseCode;
+          const hex = ci.hexCode || ci.hex_code || ci.color || 'unknown';
+          if (bc) {
+            const key = String(bc).trim();
+            if (!allBarcodes.has(key)) allBarcodes.set(key, []);
+            allBarcodes.get(key).push({ productId: p.id, hexCode: hex });
+          }
+          if (pc) {
+            const key = String(pc).trim();
+            if (!allPurchaseCodes.has(key)) allPurchaseCodes.set(key, []);
+            allPurchaseCodes.get(key).push({ productId: p.id, hexCode: hex });
+          }
+        });
+      } catch (e) {
+        // Skip malformed color_images
+      }
+    });
+
+    // Also collect barcodes/purchase codes from the CURRENT product's existing color_images
+    // (to exclude them from conflict checking - they're being potentially replaced)
+    const currentProductCodes = new Map(); // code -> hexCode
+    if (product.color_images) {
+      try {
+        const cis = typeof product.color_images === 'string' ? JSON.parse(product.color_images) : (Array.isArray(product.color_images) ? product.color_images : []);
+        cis.forEach((ci) => {
+          const bc = ci.barcode || ci.bar_code;
+          const pc = ci.purchase_code || ci.purchaseCode;
+          const hex = ci.hexCode || ci.hex_code || ci.color || 'unknown';
+          if (bc) currentProductCodes.set(String(bc).trim().toUpperCase(), hex);
+          if (pc) currentProductCodes.set(String(pc).trim().toUpperCase(), hex);
+        });
+      } catch (e) {
+        // Skip malformed
+      }
+    }
+
+    // Validate new barcodes against existing (excluding current product's own existing codes)
+    const duplicateBarcodes = [];
+    const duplicatePurchaseCodes = [];
+    const newBarcodes = new Set();
+    const newPurchaseCodes = new Set();
+
+    colorImagesToValidate.forEach((ci) => {
+      const bc = ci.barcode || ci.bar_code;
+      const pc = ci.purchase_code || ci.purchaseCode;
+      const hex = ci.hexCode || ci.hex_code || ci.color || 'unknown';
+
+      if (bc) {
+        const key = String(bc).trim().toUpperCase();
+        // Skip if this barcode already exists on the current product (unchanged)
+        if (currentProductCodes.has(key) && currentProductCodes.get(key) === hex) {
+          // Same code on same color - not a conflict
+        } else {
+          // Check against other products
+          const existing = allBarcodes.get(key);
+          if (existing && existing.length > 0) {
+            duplicateBarcodes.push({ barcode: key, hexCode: hex, conflictingProductId: existing[0].productId });
+          }
+          // Check against other variants in the same update
+          if (newBarcodes.has(key)) {
+            duplicateBarcodes.push({ barcode: key, hexCode: hex, conflictingProductId: 'same_product' });
+          }
+          newBarcodes.add(key);
+        }
+      }
+      if (pc) {
+        const key = String(pc).trim().toUpperCase();
+        // Skip if this purchase code already exists on the current product (unchanged)
+        if (currentProductCodes.has(key) && currentProductCodes.get(key) === hex) {
+          // Same code on same color - not a conflict
+        } else {
+          // Check against other products
+          const existing = allPurchaseCodes.get(key);
+          if (existing && existing.length > 0) {
+            duplicatePurchaseCodes.push({ purchase_code: key, hexCode: hex, conflictingProductId: existing[0].productId });
+          }
+          // Check against other variants in the same update
+          if (newPurchaseCodes.has(key)) {
+            duplicatePurchaseCodes.push({ purchase_code: key, hexCode: hex, conflictingProductId: 'same_product' });
+          }
+          newPurchaseCodes.add(key);
+        }
+      }
+    });
+
+    if (duplicateBarcodes.length > 0) {
+      const details = duplicateBarcodes.map(d =>
+        `Barcode "${d.barcode}" on color "${d.hexCode}" is already used by product ID ${d.conflictingProductId}`
+      ).join('; ');
+      return error(res, `Duplicate barcode(s): ${details}`, 400);
+    }
+
+    if (duplicatePurchaseCodes.length > 0) {
+      const details = duplicatePurchaseCodes.map(d =>
+        `Purchase code "${d.purchase_code}" on color "${d.hexCode}" is already used by product ID ${d.conflictingProductId}`
+      ).join('; ');
+      return error(res, `Duplicate purchase code(s): ${details}`, 400);
+    }
+  }
   let generalImages = [];
   const colorImagesMap = {};
 

@@ -131,6 +131,52 @@ async function main() {
     });
   }
 
+  // Create CMS Pages (including Privacy Policy)
+  console.log('📄 Creating CMS pages...');
+  const privacyPolicyContent = `
+<h2>Informazioni societarie e titolare del trattamento</h2>
+<p>Il sito www.optyshops.it è gestito da Erremme Group S.r.l.</p>
+<p><strong>Sede legale:</strong> Viale Crotone 37/C, 88100 Catanzaro Lido (CZ), Italia.</p>
+<p><strong>Partita IVA:</strong> 03262010790</p>
+<p><strong>Numero REA:</strong> CZ-192829</p>
+<p><strong>Email:</strong> info@optyshops.it</p>
+<p><strong>Numero verde:</strong> 800 925 225</p>
+<p><strong>Marchi aziendali:</strong> Célie e The Anchor.</p>
+
+<h2>Riferimenti normativi</h2>
+<p>Le presenti note legali sono predisposte ai sensi dell'articolo 2250 del Codice civile e del D.Lgs. 70/2003 in materia di commercio elettronico.</p>
+<p>Il trattamento dei dati personali è disciplinato dal Regolamento UE 2016/679 (GDPR) e dal D.Lgs. 196/2003, come successivamente modificato dal D.Lgs. 101/2018.</p>
+
+<h2>Proprietà intellettuale</h2>
+<p>I contenuti, i loghi, le immagini e gli elementi grafici del sito sono tutelati dalla normativa vigente in materia di proprietà intellettuale. I marchi di terzi appartengono ai rispettivi titolari.</p>
+
+<h2>Protezione dei dati personali</h2>
+<p>Erremme Group S.r.l. è il titolare del trattamento dei dati personali raccolti nell'ambito delle attività di Optyshops.it, comprese quelle relative alla vendita di occhiali da vista con lenti graduate sulla base di prescrizione medica.</p>
+<p>Per informazioni riguardanti il trattamento dei dati personali, le finalità, le basi giuridiche, i periodi di conservazione e l'esercizio dei propri diritti, l'utente è invitato a consultare l'informativa sulla privacy completa.</p>
+
+<h2>Condizioni contrattuali</h2>
+<p>Gli acquisti effettuati attraverso Optyshops.it sono disciplinati dalle Condizioni Generali di Vendita, consultabili nell'apposita sezione del sito.</p>
+  `;
+
+  await prisma.page.upsert({
+    where: { slug: 'privacy-policy' },
+    update: {
+      title: 'Privacy e Note Legali',
+      content: privacyPolicyContent.trim(),
+      page_type: 'legal',
+      is_published: true,
+    },
+    create: {
+      title: 'Privacy e Note Legali',
+      slug: 'privacy-policy',
+      content: privacyPolicyContent.trim(),
+      page_type: 'legal',
+      is_published: true,
+    },
+  });
+
+  console.log('✅ Privacy policy page seeded');
+
   // Create Categories
   console.log('📁 Creating categories...');
   const category1 = await prisma.category.create({
