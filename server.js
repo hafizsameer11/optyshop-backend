@@ -116,7 +116,7 @@ if (process.env.NODE_ENV === 'development') {
 app.get('/health', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'OptyShop Backend is running',
+    message: 'OPTYSHOPS Backend is running',
     timestamp: new Date().toISOString()
   });
 });
@@ -140,7 +140,7 @@ app.use((req, res, next) => {
 app.get('/api', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'OptyShop API is running',
+    message: 'OPTYSHOPS API is running',
     version: '1.0.0',
     endpoints: {
       auth: '/api/auth',
@@ -281,7 +281,7 @@ const startServer = async () => {
 
     // Start server with no timeout restrictions
     const server = app.listen(PORT, () => {
-      console.log(`🚀 OptyShop Backend server running on port ${PORT}`);
+      console.log(`🚀 OPTYSHOPS Backend server running on port ${PORT}`);
       console.log(`📝 Environment: ${process.env.NODE_ENV || 'development'}`);
       console.log(`🌐 API Base URL: http://localhost:${PORT}/api`);
       console.log(`🔐 CORS: All origins allowed`);

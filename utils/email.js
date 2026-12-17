@@ -189,7 +189,7 @@ const sendCartNotificationToAdmin = async ({ customer, product, cartItem, shippi
           ${paymentDetails}
           ${couponDetails}
           <div class="footer">
-            <p>This is an automated notification from OptyShop.</p>
+            <p>This is an automated notification from Opty Shops.</p>
             <p>Time: ${new Date().toLocaleString()}</p>
           </div>
         </div>
@@ -239,14 +239,14 @@ const sendPasswordResetEmail = async ({ to, firstName, resetUrl }) => {
         </div>
         <div class="content">
           <p>Hi ${name},</p>
-          <p>We received a request to reset your OptiShop account password. Click the button below to choose a new password. This link expires in 1 hour.</p>
+          <p>We received a request to reset your Opty Shops account password. Click the button below to choose a new password. This link expires in 1 hour.</p>
           <p style="text-align: center;">
             <a href="${resetUrl}" class="button">Reset password</a>
           </p>
           <p>If you did not request this, you can ignore this email. Your password will not change.</p>
           <p style="word-break: break-all; font-size: 12px; color: #666;">Or copy this link: ${resetUrl}</p>
           <div class="footer">
-            <p>OptiShop</p>
+            <p>Opty Shops</p>
           </div>
         </div>
       </div>
@@ -256,7 +256,7 @@ const sendPasswordResetEmail = async ({ to, firstName, resetUrl }) => {
 
   return sendEmail({
     to,
-    subject: 'Reset your OptiShop password',
+    subject: 'Reset your Opty Shops password',
     html,
   });
 };
@@ -347,7 +347,7 @@ const sendOrderStatusEmailIT = async (order, previousStatus = null) => {
           </a>
         </p>
         <p style="color:#666;font-size:13px;">Se hai domande, contattaci rispondendo a questa email o tramite la pagina Contatti.</p>
-        <p style="margin-top:20px;">Grazie per aver scelto OptiShop.<br/><strong>Il team OptiShop</strong></p>
+        <p style="margin-top:20px;">Grazie per aver scelto Opty Shops.<br/><strong>Il team Opty Shops</strong></p>
       </div>
     </div>
   `;
@@ -377,7 +377,7 @@ const sendOrderCancellationEmailIT = async (order, reason = null) => {
         ${reason ? `<p><strong>Motivo:</strong> ${reason}</p>` : ''}
         <p><strong>Importo:</strong> €${total}</p>
         <p>Se il pagamento era già stato effettuato, il rimborso verrà elaborato sul metodo di pagamento originale entro 5-10 giorni lavorativi.</p>
-        <p style="margin-top:20px;">Ci scusiamo per l'eventuale disagio.<br/><strong>Il team OptiShop</strong></p>
+        <p style="margin-top:20px;">Ci scusiamo per l'eventuale disagio.<br/><strong>Il team Opty Shops</strong></p>
       </div>
     </div>
   `;
@@ -405,7 +405,7 @@ const sendOrderRefundEmailIT = async (order, amount = null, reason = null) => {
         <p style="font-size:22px;font-weight:bold;">€${refundAmount}</p>
         ${reason ? `<p><strong>Motivo:</strong> ${reason}</p>` : ''}
         <p>Il rimborso verrà accreditato sul metodo di pagamento originale entro 5-10 giorni lavorativi.</p>
-        <p style="margin-top:20px;">Grazie.<br/><strong>Il team OptiShop</strong></p>
+        <p style="margin-top:20px;">Grazie.<br/><strong>Il team Opty Shops</strong></p>
       </div>
     </div>
   `;

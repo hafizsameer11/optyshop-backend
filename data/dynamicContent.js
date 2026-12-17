@@ -12,7 +12,7 @@ const caseStudies = [
     person: { name: 'Sara Patel', role: 'VP Digital, VisionHub' },
     image: 'https://cdn.example.com/case-studies/vto-conversion.jpg',
     content:
-      'VisionHub partnered with OptyShop to add camera-based try-ons. In 8 weeks they saw +18% add-to-cart and -12% returns.',
+      'VisionHub partnered with Opty Shops to add camera-based try-ons. In 8 weeks they saw +18% add-to-cart and -12% returns.',
     tags: ['ar', 'conversion', 'returns']
   },
   
@@ -26,7 +26,7 @@ const caseStudies = [
     person: { name: 'Diego Alvarez', role: 'Head of CX, NorthLens' },
     image: 'https://cdn.example.com/case-studies/ai-discovery.jpg',
     content:
-      'NorthLens used OptyShop signals (face shape + color prefs) to tailor assortments. Result: +23% session revenue and happier shoppers.',
+      'NorthLens used Opty Shops signals (face shape + color prefs) to tailor assortments. Result: +23% session revenue and happier shoppers.',
     tags: ['ai', 'recommendations', 'search']
   }
 ];
@@ -49,7 +49,7 @@ const blogArticles = [
     summary:
       'Three principles teams can use to ship a better try-on: realistic rendering, smart defaults, and outcome-driven analytics.',
     content:
-      'Great try-on experiences feel invisible. In this post we share the rendering, UX, and analytics patterns we use with OptyShop customers...'
+      'Great try-on experiences feel invisible. In this post we share the rendering, UX, and analytics patterns we use with Opty Shops customers...'
   },
   {
     id: 2,
